@@ -18,8 +18,15 @@ export default function LanguagePage({ langsDB, navigation, route, i18n }) {
 
   const changeLanguageAndBackToNote = (code) => {
     console.log("changeLanguageAndBackToNote", code);
+    // Opened from Settings: there is no note to go back to (opening an Editor without one crashes on Android).
+    if (!navigation.getState().routes.some((r) => r.name === "Editor")) return;
     // Close and back to note
-    navigation.navigate("Editor", { lang: code, updateFromModal: true });
+    // React Navigation 7: navigate() pushes a new screen, popTo() goes back to the open note.
+    navigation.popTo(
+      "Editor",
+      { lang: code, updateFromModal: true },
+      { merge: true }
+    );
   };
 
   // Effects

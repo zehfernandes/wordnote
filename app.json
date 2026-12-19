@@ -4,14 +4,9 @@
     "slug": "dictionote",
     "version": "1.6.0",
     "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "privacy": "unlisted",
     "owner": "zehfernandes",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "updates": {
       "fallbackToCacheTimeout": 0
     },
@@ -50,6 +45,32 @@
       "eas": {
         "projectId": "a3903e0f-b695-4889-9222-d6684c190e35"
       }
-    }
+    },
+    "plugins": [
+      "expo-asset",
+      "expo-font",
+      "expo-localization",
+      "expo-sqlite",
+      "expo-status-bar",
+      "expo-system-ui",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "ios": {
+            "image": "./assets/splash.png",
+            "enableFullScreenImage_legacy": true,
+            "resizeMode": "contain"
+          },
+          "android": {
+            "image": "./assets/adaptive-icon.png",
+            "imageWidth": 200,
+            "dark": {
+              "backgroundColor": "#171717"
+            }
+          }
+        }
+      ]
+    ]
   }
 }

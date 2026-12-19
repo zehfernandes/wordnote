@@ -7,7 +7,7 @@ import PauseIcon from "../assets/icons/Pause";
 
 import { useTheme } from "@react-navigation/native";
 
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import { addOfflineLang } from "../lib/appDB";
 
 export default function DownloadList({

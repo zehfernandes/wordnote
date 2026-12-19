@@ -11,6 +11,7 @@ import { SwipeListView } from "react-native-swipe-list-view";
 import { StatusBar } from "expo-status-bar";
 
 import { useTheme } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimationConstants } from "../assets/theme/tokens";
 
 import ListItem from "../components/ListItem";
@@ -22,6 +23,7 @@ import { createNewNote, deleteNote } from "../lib/appDB";
 
 export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
   const { colors, dark } = useTheme();
+  const insets = useSafeAreaInsets();
   const [notes, setNotes] = useState(globalData);
   const [enableDelete, setEnableDelete] = useState(false);
 
@@ -34,18 +36,22 @@ export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
   // Header customization
   useLayoutEffect(() => {
     navigation.setOptions({
-      headerLeft: () =>
-        notes.length > 0 && (
-          <TouchableWithoutFeedback
-            onPress={() => {
-              navigation.navigate("Settings");
-            }}
-          >
-            <View style={{ width: 30, height: 30 }}>
-              <SettingsIcon width={26} height={26} fill={colors.primary} />
-            </View>
-          </TouchableWithoutFeedback>
-        ),
+      // undefined, not an empty render: iOS 26+ draws a glass button around
+      // whatever headerLeft returns, even nothing.
+      headerLeft:
+        notes.length > 0
+          ? () => (
+              <TouchableWithoutFeedback
+                onPress={() => {
+                  navigation.navigate("Settings");
+                }}
+              >
+                <View style={{ width: 30, height: 30 }}>
+                  <SettingsIcon width={26} height={26} fill={colors.primary} />
+                </View>
+              </TouchableWithoutFeedback>
+            )
+          : undefined,
     });
   }, [navigation, notes]);
 
@@ -148,7 +154,13 @@ export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
         />
       ) : null}
 
-      <View style={styles.centerWrap}>
+      {/* Keep the button clear of Android's 3-button navigation bar */}
+      <View
+        style={[
+          styles.centerWrap,
+          { bottom: Math.max(40, insets.bottom + 6) },
+        ]}
+      >
         <TouchableWithoutFeedback
           onPress={() => {
             newNote();

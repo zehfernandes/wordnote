@@ -7,13 +7,13 @@ import {
   ScrollView,
   Text,
   Platform,
+  Dimensions,
   TouchableWithoutFeedback,
 } from "react-native";
 
-import { useWindowDimensions } from "react-native";
 import { useKeepAwake } from "expo-keep-awake";
 import { useTheme, CommonActions } from "@react-navigation/native";
-import { useHeaderHeight } from "@react-navigation/elements";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useKeyboard } from "@react-native-community/hooks";
 
 import PartOfSpeech from "../components/PartOfSpeech";
@@ -58,8 +58,7 @@ export default function Editor({
   // Hooks
   useKeepAwake();
   const keyboard = useKeyboard();
-  const headerHeight = useHeaderHeight();
-  const windowHeight = useWindowDimensions().height;
+  const insets = useSafeAreaInsets();
   const { colors, dark } = useTheme();
 
   // --------------------------------------
@@ -218,7 +217,7 @@ export default function Editor({
     if (!db.current) return null;
 
     let q = word.toLowerCase();
-    const rows = db.current.getAllSync( `select * from words WHERE word='${q}'`)
+    const rows = db.current.getAllSync("select * from words WHERE word=?", q)
     setResult(JSON.stringify(rows))
   }
 
@@ -285,20 +284,33 @@ export default function Editor({
     return null;
   }
 
-  const noteHeight =
-    windowHeight - 165 - keyboard.keyboardHeight - headerHeight;
+  // Android draws edge-to-edge: the screen runs under the navigation bar and
+  // is not resized for the keyboard, and its keyboardHeight excludes that bar.
+  // (iOS: keyboardHeight covers the home indicator and the panel sits under it.)
+  // keyboardShown, because keyboardHeight keeps its last value after a dismiss.
+  const navInset = Platform.OS === "android" ? insets.bottom : 0;
+  // What the keyboard covers, measured from the screen bottom (on Android that includes the nav bar).
+  // Not insets.bottom: on Android it also counts the keyboard, and lags a frame behind it.
+  const keyboardSpace = keyboard.keyboardShown
+    ? Dimensions.get("screen").height - keyboard.coordinates.end.screenY
+    : 0;
+  const panelInset = keyboard.keyboardShown ? 0 : navInset;
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.background },
+      ]}
+    >
       <StatusBar style={dark ? "light" : "dark"} />
 
       <ScrollView
         keyboardDismissMode="none"
         keyboardShouldPersistTaps="always"
         ref={scrollParentInput}
-        style={{
-          height: noteHeight,
-        }}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1 }}
         persistentScrollbar={true}
         removeClippedSubviews={true}
       >
@@ -328,7 +340,7 @@ export default function Editor({
             styles.input,
             {
               color: colors.text,
-              minHeight: noteHeight,
+              flexGrow: 1,
               paddingBottom: Platform.OS === "android" ? 200 : 0,
             },
           ]}
@@ -354,14 +366,14 @@ export default function Editor({
       {/* ####### Result ##### */}
       <ScrollView
         ref={scrollParentResult}
-        contentContainerStyle={{ paddingBottom: 30, flexGrow: 1 }}
+        contentContainerStyle={{ paddingBottom: 30 + panelInset, flexGrow: 1 }}
         persistentScrollbar={true}
         keyboardDismissMode="none"
         keyboardShouldPersistTaps="always"
         style={[
           styles.resultContainer,
           {
-            top: noteHeight,
+            height: PANEL_HEIGHT + panelInset,
             backgroundColor: colors.backgroundLevel2,
           },
         ]}
@@ -381,14 +393,17 @@ export default function Editor({
           />
         )}
       </ScrollView>
+      {/* Behind the keyboard: panel color, so the translucent iOS keyboard matches the panel above it. */}
+      <View style={{ height: keyboardSpace, backgroundColor: colors.backgroundLevel2 }} />
     </View>
   );
 }
 
+const PANEL_HEIGHT = 165;
+
 const styles = StyleSheet.create({
   container: {
-    // This is need for android to work the meaning scrollview
-    flex: Platform.OS === "android" ? 1 : 0,
+    flex: 1,
   },
   input: {
     paddingHorizontal: 10,
@@ -406,9 +421,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 24,
     borderTopLeftRadius: 24,
     fontFamily: "iA Writer Quattro",
-    width: "100%",
-    position: "absolute",
-    height: 165,
+    flexGrow: 0, // ScrollView grows by default
     backgroundColor: "#E6E6E6",
     padding: 16,
     paddingTop: 12,

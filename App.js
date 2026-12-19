@@ -1,7 +1,8 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import { UIManager, Platform, View, Text, Alert } from "react-native";
+import { Appearance } from "react-native";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
+import * as SystemUI from "expo-system-ui";
 import i18n from "./lib/i18n";
 
 import {
@@ -29,14 +30,8 @@ import About from "./pages/About";
 import { LightThemeTokens, DarkThemeTokens } from "./assets/theme/tokens";
 const Stack = createNativeStackNavigator();
 
-if (Platform.OS === "android") {
-  if (UIManager.setLayoutAnimationEnabledExperimental) {
-    UIManager.setLayoutAnimationEnabledExperimental(true);
-  }
-}
-
-//TODO: Move Appereance to AppDB
-let MyTheme = generateTheme(false);
+const LightAppTheme = generateTheme(false);
+const DarkAppTheme = generateTheme(true);
 
 // Keep the splash screen visible while we fetch resources
 SplashScreen.preventAutoHideAsync();
@@ -56,14 +51,13 @@ export default function App() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const v = await Promise.all([
+        // Must finish first: it writes the default settings (incl. the system
+        // dark mode) that getSettings() reads below.
+        await firstLaunch();
+        const [data, settings] = await Promise.all([
           getAllData(),
           getSettings(),
-          firstLaunch(),
         ]);
-
-        const data = v[0];
-        const settings = v[1];
 
         db.current = new DatabaseInit();
         await db.current.init();
@@ -71,7 +65,7 @@ export default function App() {
         setGlobalData(data);
         setLoadedDatabase(true);
 
-        updateTheme(settings.darkMode);
+        updateTheme(!!settings.darkMode);
 
         await SplashScreen.hideAsync();
       } catch (e) {
@@ -85,14 +79,17 @@ export default function App() {
 
   // Theme
   const updateTheme = async (newValue) => {
-    MyTheme = generateTheme(newValue);
+    // Make the native side (keyboard, switches, system bars, the view behind
+    // screen transitions) follow the in-app toggle, not the system setting.
+    Appearance.setColorScheme(newValue ? "dark" : "light");
+    SystemUI.setBackgroundColorAsync(
+      (newValue ? DarkAppTheme : LightAppTheme).colors.background
+    );
 
     setIsDarkMode(newValue);
 
     const settings = await getSettings();
     settings.darkMode = newValue;
-
-    console.log(settings);
 
     updateSettings(settings);
   };
@@ -108,7 +105,7 @@ export default function App() {
   };
 
   return (
-    <NavigationContainer theme={MyTheme}>
+    <NavigationContainer theme={isDarkMode ? DarkAppTheme : LightAppTheme}>
       <Stack.Navigator>
         <Stack.Screen
           name="Notes"
@@ -123,7 +120,7 @@ export default function App() {
           name="Editor"
           options={{
             title: "",
-            headerBackTitleVisible: false,
+            headerBackButtonDisplayMode: "minimal",
             headerShadowVisible: false,
           }}
         >
@@ -190,6 +187,8 @@ function generateTheme(dark) {
       primary: theme.primary,
       card: theme.surface0,
       background: theme.surface0,
+      border: theme.border,
+      text: theme.text,
       backgroundLevel2: theme.surface1,
     },
   };

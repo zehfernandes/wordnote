@@ -15,7 +15,7 @@
       "assets/**"
     ],
     "ios": {
-      "buildNumber": "9",
+      "buildNumber": "10",
       "supportsTablet": false,
       "infoPlist": {
         "CFBundleAllowMixedLocalizations": true,
@@ -33,7 +33,7 @@
       },
       "allowBackup": true,
       "package": "com.zehfernandes.dictionote",
-      "versionCode": 7
+      "versionCode": 8
     },
     "locales": {
       "pt": "./storelocales/pt.json"

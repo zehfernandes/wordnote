@@ -13,7 +13,7 @@ import Chevron from "../assets/icons/Chevron";
 import { getSettings, getTranslateTo, updateSettings } from "../lib/appDB";
 import { cloud, cloudKind, connectDrive } from "../lib/cloud";
 import { sync } from "../lib/sync";
-import { isTranslationAvailable } from "../modules/translate";
+import { isTranslationAvailable, languageName } from "../modules/translate";
 
 export default function Settings({
   navigation,
@@ -34,7 +34,7 @@ export default function Settings({
         if (cloudKind === "drive") setCloudOn(!!s.cloudSync);
       });
       if (cloudKind === "icloud") cloud.available().then(setCloudOn);
-    }, [])
+    }, []),
   );
 
   const _handleTranslateToPress = () => {
@@ -100,12 +100,10 @@ export default function Settings({
         <TouchableWithoutFeedback onPress={_handleTranslateToPress}>
           <View style={[styles.listItem, { borderBottomColor: colors.border }]}>
             <Text style={[styles.label, { color: colors.text }]}>
-              {i18n.t("settings.translateTo")}
+              {i18n.t("settings.translateTo")}{" "}
+              {translateTo ? languageName(translateTo) : ""}
             </Text>
             <View style={styles.rightSide}>
-              <Text style={[styles.label, { color: colors.text, opacity: 0.5 }]}>
-                {translateTo ? i18n.t(`languages.${translateTo}`) : ""}
-              </Text>
               <Chevron width={20} height={20} fill={colors.text} />
             </View>
           </View>
@@ -114,7 +112,9 @@ export default function Settings({
 
       <View style={[styles.listItem, { borderBottomColor: colors.border }]}>
         <Text style={[styles.label, { color: colors.text }]}>
-          {i18n.t(cloudKind === "icloud" ? "settings.icloud" : "settings.drive")}
+          {i18n.t(
+            cloudKind === "icloud" ? "settings.icloud" : "settings.drive",
+          )}
         </Text>
         <View style={styles.rightSide}>
           {cloudKind === "icloud" ? (

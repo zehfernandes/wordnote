@@ -10,6 +10,7 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import java.util.Locale
 
 // Offline translation with Google ML Kit. Same contract as the iOS module:
 // status -> "installed" | "supported" | "unsupported"; translate downloads the
@@ -19,6 +20,14 @@ class TranslateModule : Module() {
     Name("Translate")
 
     Constant("isAvailable") { true }
+
+    // Every language ML Kit can translate offline
+    AsyncFunction("languages") { -> TranslateLanguage.getAllLanguages() }
+
+    // Language name in the device language, e.g. "es" -> "Spanish"
+    Function("displayName") { code: String ->
+      Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
+    }
 
     AsyncFunction("status") { from: String, to: String, promise: Promise ->
       val src = TranslateLanguage.fromLanguageTag(from)

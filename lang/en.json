@@ -21,7 +21,8 @@
     "about": "About"
   },
   "editor": {
-    "defaultTitle": "Untitled"
+    "defaultTitle": "Untitled",
+    "wordNotePlaceholder": "Write a note about “%{word}”"
   },
   "notes": {
     "title": "Notebooks",

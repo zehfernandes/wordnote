@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["TranslateModule"] },
+  "android": { "modules": ["expo.modules.translate.TranslateModule"] }
+}

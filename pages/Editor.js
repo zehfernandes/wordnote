@@ -19,6 +19,8 @@ import { useKeyboard } from "@react-native-community/hooks";
 
 import PartOfSpeech from "../components/PartOfSpeech";
 import Meaning from "../components/Meaning";
+import TranslationPage from "../components/TranslationPage";
+import { isTranslationAvailable } from "../modules/translate";
 import BookIcon from "../assets/icons/Book";
 import LanguageIcon from "../assets/icons/Language";
 import ExportIcon from "../assets/icons/Export";
@@ -30,6 +32,8 @@ import {
   updateLang,
   getWordNotes,
   updateWordNotes,
+  getSettings,
+  getTranslateTo,
 } from "../lib/appDB";
 
 export default function Editor({
@@ -60,6 +64,9 @@ export default function Editor({
   const [currentWord, setCurrentWord] = useState(null);
   const [wordNotes, setWordNotes] = useState(null); // null until loaded
   const [page, setPage] = useState(0);
+  const [translateTo, setTranslateTo] = useState(null);
+  // dictionary, note, and translation where the OS supports it
+  const pageCount = isTranslationAvailable ? 3 : 2;
 
   // Lang
   let langFromNote = globalData.filter((item) => item.id === noteID.current)[0]
@@ -92,6 +99,7 @@ export default function Editor({
       // iOS puts the cursor at the end of loaded text without a selection event
       cursorPos.current = { start: c.length, end: c.length };
       setWordNotes(await getWordNotes(noteID.current));
+      setTranslateTo(getTranslateTo(await getSettings()));
     };
 
     fetchData();
@@ -107,7 +115,7 @@ export default function Editor({
   const wordNotesLoaded = wordNotes !== null;
   useEffect(() => {
     if (!wordNotesLoaded) return;
-    const mode = wordNotes[currentWord]?.mode ?? 0;
+    const mode = Math.min(wordNotes[currentWord]?.mode ?? 0, pageCount - 1);
     pager.current?.scrollTo({ x: mode * windowWidth, animated: false });
     setPage(mode);
   }, [currentWord, wordNotesLoaded]);
@@ -421,7 +429,7 @@ export default function Editor({
         ]}
       >
         <View style={styles.dots}>
-          {[0, 1].map((i) => (
+          {[...Array(pageCount).keys()].map((i) => (
             <View
               key={i}
               style={[
@@ -502,6 +510,17 @@ export default function Editor({
             textAlignVertical="top"
             keyboardAppearance={dark ? "dark" : "light"}
           />
+
+          {isTranslationAvailable && (
+            <TranslationPage
+              word={currentWord}
+              from={lang}
+              to={translateTo}
+              active={page === 2 && !!translateTo}
+              width={windowWidth}
+              i18n={i18n}
+            />
+          )}
         </ScrollView>
       </View>
       {/* Behind the keyboard: panel color, so the translucent iOS keyboard matches the panel above it. */}

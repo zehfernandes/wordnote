@@ -18,11 +18,16 @@
     "title": "Settings",
     "mode": "Dark Mode",
     "dict": "Dictionaries",
-    "about": "About"
+    "about": "About",
+    "translateTo": "Translate to"
   },
   "editor": {
     "defaultTitle": "Untitled",
-    "wordNotePlaceholder": "Write a note about “%{word}”"
+    "wordNotePlaceholder": "Write a note about “%{word}”",
+    "translationDownload": "Download %{from} → %{to} to translate offline",
+    "translationSameLang": "This note is already in %{lang}. Change “Translate to” in Settings.",
+    "translationUnsupported": "Translation isn't available for this language pair.",
+    "translationError": "Couldn't translate this word."
   },
   "notes": {
     "title": "Notebooks",

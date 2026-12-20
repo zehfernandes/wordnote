@@ -8,6 +8,7 @@ import {
   Text,
   Platform,
   Dimensions,
+  useWindowDimensions,
   TouchableWithoutFeedback,
 } from "react-native";
 
@@ -27,6 +28,8 @@ import {
   updateNoteContent,
   updateTitle,
   updateLang,
+  getWordNotes,
+  updateWordNotes,
 } from "../lib/appDB";
 
 export default function Editor({
@@ -40,6 +43,8 @@ export default function Editor({
   const scrollParentInput = useRef(null);
   const scrollParentResult = useRef(null);
   const noteInput = useRef(null);
+  const wordNoteInput = useRef(null);
+  const pager = useRef(null);
   const noteID = useRef(null);
   const db = useRef(null);
 
@@ -47,8 +52,14 @@ export default function Editor({
 
   const [result, setResult] = useState(null);
   const [noteContent, setNoteContent] = useState("");
-  const [cursorPos, setCursorPos] = useState({ start: 0, end: 0 });
+  // Refs, not state: focus/selection/change events fire in the same tick and
+  // must see each other's latest values
+  const latestContent = useRef("");
+  const cursorPos = useRef({ start: 0, end: 0 });
   const [title, setTitle] = useState("");
+  const [currentWord, setCurrentWord] = useState(null);
+  const [wordNotes, setWordNotes] = useState(null); // null until loaded
+  const [page, setPage] = useState(0);
 
   // Lang
   let langFromNote = globalData.filter((item) => item.id === noteID.current)[0]
@@ -59,6 +70,7 @@ export default function Editor({
   useKeepAwake();
   const keyboard = useKeyboard();
   const insets = useSafeAreaInsets();
+  const windowWidth = useWindowDimensions().width;
   const { colors, dark } = useTheme();
 
   // --------------------------------------
@@ -76,6 +88,10 @@ export default function Editor({
     const fetchData = async () => {
       let c = await getNoteContent(noteID.current);
       setNoteContent(c);
+      latestContent.current = c;
+      // iOS puts the cursor at the end of loaded text without a selection event
+      cursorPos.current = { start: c.length, end: c.length };
+      setWordNotes(await getWordNotes(noteID.current));
     };
 
     fetchData();
@@ -86,6 +102,15 @@ export default function Editor({
       setTitle(route.params.title);
     }
   }, [route.params.title]);
+
+  // Open the drawer on the last page used for this word
+  const wordNotesLoaded = wordNotes !== null;
+  useEffect(() => {
+    if (!wordNotesLoaded) return;
+    const mode = wordNotes[currentWord]?.mode ?? 0;
+    pager.current?.scrollTo({ x: mode * windowWidth, animated: false });
+    setPage(mode);
+  }, [currentWord, wordNotesLoaded]);
 
   // Save global state in the editor to keep the methods in the same file
   useEffect(() => {
@@ -214,9 +239,11 @@ export default function Editor({
   // Query DB
   function findWord(word) {
     if (!word) return null;
-    if (!db.current) return null;
 
     let q = word.toLowerCase();
+    setCurrentWord(q);
+    if (!db.current) return null;
+
     const rows = db.current.getAllSync("select * from words WHERE word=?", q)
     setResult(JSON.stringify(rows))
   }
@@ -225,8 +252,9 @@ export default function Editor({
   // --------------------------
   const onChangeNoteText = (value) => {
     setNoteContent(value);
+    latestContent.current = value;
 
-    let query = getWordPerLine(value, cursorPos);
+    let query = getWordPerLine(value, cursorPos.current);
     findWord(query);
     updateNoteContent(noteID.current, value);
 
@@ -237,8 +265,8 @@ export default function Editor({
   const onNoteSelectionChage = (event) => {
     let sel = event.nativeEvent.selection;
 
-    setCursorPos(sel);
-    let query = getWordPerLine(noteContent, sel);
+    cursorPos.current = sel;
+    let query = getWordPerLine(latestContent.current, sel);
     findWord(query);
   };
 
@@ -259,8 +287,27 @@ export default function Editor({
   };
 
   const onFocusNote = () => {
-    let query = getWordPerLine(noteContent, cursorPos);
+    let query = getWordPerLine(latestContent.current, cursorPos.current);
     findWord(query);
+  };
+
+  const saveWordNote = (patch) => {
+    if (!currentWord || wordNotes === null) return;
+    const next = {
+      ...wordNotes,
+      [currentWord]: { ...wordNotes[currentWord], ...patch },
+    };
+    setWordNotes(next);
+    updateWordNotes(noteID.current, next);
+  };
+
+  const onPageChange = (event) => {
+    const p = Math.round(event.nativeEvent.contentOffset.x / windowWidth);
+    setPage(p);
+    if (p !== (wordNotes?.[currentWord]?.mode ?? 0)) saveWordNote({ mode: p });
+
+    // Don't keep typing into a page that is off screen
+    if (p === 0 && wordNoteInput.current?.isFocused()) noteInput.current.focus();
   };
 
   const updateGlobalState = () => {
@@ -363,13 +410,8 @@ export default function Editor({
         </TextInput>
       </ScrollView>
 
-      {/* ####### Result ##### */}
-      <ScrollView
-        ref={scrollParentResult}
-        contentContainerStyle={{ paddingBottom: 30 + panelInset, flexGrow: 1 }}
-        persistentScrollbar={true}
-        keyboardDismissMode="none"
-        keyboardShouldPersistTaps="always"
+      {/* ####### Drawer: dictionary | note ##### */}
+      <View
         style={[
           styles.resultContainer,
           {
@@ -377,22 +419,91 @@ export default function Editor({
             backgroundColor: colors.backgroundLevel2,
           },
         ]}
-        onContentSizeChange={() => {
-          scrollParentResult.current.scrollTo({ x: 0, y: 0, animated: false });
-        }}
       >
-        {result ? (
-          parseResult(result)
-        ) : (
-          <BookIcon
-            style={{
-              alignSelf: "center",
-              justifySelf: "center",
-              marginTop: 150 / 2 - 20,
+        <View style={styles.dots}>
+          {[0, 1].map((i) => (
+            <View
+              key={i}
+              style={[
+                styles.dot,
+                {
+                  backgroundColor: colors.text,
+                  opacity: page === i ? 0.5 : 0.15,
+                },
+              ]}
+            />
+          ))}
+        </View>
+
+        {/* Native paging scroll + nested vertical scroll: the OS locks each
+            gesture to one axis, so swiping never fights the vertical scroll */}
+        <ScrollView
+          ref={pager}
+          horizontal
+          pagingEnabled
+          directionalLockEnabled
+          showsHorizontalScrollIndicator={false}
+          keyboardDismissMode="none"
+          keyboardShouldPersistTaps="always"
+          onMomentumScrollEnd={onPageChange}
+        >
+          <ScrollView
+            ref={scrollParentResult}
+            contentContainerStyle={[
+              styles.resultContent,
+              { paddingBottom: 30 + panelInset },
+            ]}
+            persistentScrollbar={true}
+            keyboardDismissMode="none"
+            keyboardShouldPersistTaps="always"
+            style={{ width: windowWidth }}
+            onContentSizeChange={() => {
+              scrollParentResult.current.scrollTo({
+                x: 0,
+                y: 0,
+                animated: false,
+              });
             }}
+          >
+            {result ? (
+              parseResult(result)
+            ) : (
+              <BookIcon
+                style={{
+                  alignSelf: "center",
+                  justifySelf: "center",
+                  marginTop: 150 / 2 - 30,
+                }}
+              />
+            )}
+          </ScrollView>
+
+          <TextInput
+            ref={wordNoteInput}
+            style={[
+              styles.wordNote,
+              {
+                width: windowWidth,
+                color: colors.text,
+                paddingBottom: 16 + panelInset,
+              },
+            ]}
+            multiline
+            editable={!!currentWord}
+            value={wordNotes?.[currentWord]?.text ?? ""}
+            onChangeText={(text) => saveWordNote({ text })}
+            placeholder={
+              currentWord
+                ? i18n.t("editor.wordNotePlaceholder", { word: currentWord })
+                : ""
+            }
+            placeholderTextColor={dark ? "#ffffff40" : "#00000040"}
+            selectionColor={colors.primary}
+            textAlignVertical="top"
+            keyboardAppearance={dark ? "dark" : "light"}
           />
-        )}
-      </ScrollView>
+        </ScrollView>
+      </View>
       {/* Behind the keyboard: panel color, so the translucent iOS keyboard matches the panel above it. */}
       <View style={{ height: keyboardSpace, backgroundColor: colors.backgroundLevel2 }} />
     </View>
@@ -420,10 +531,31 @@ const styles = StyleSheet.create({
   resultContainer: {
     borderTopRightRadius: 24,
     borderTopLeftRadius: 24,
-    fontFamily: "iA Writer Quattro",
-    flexGrow: 0, // ScrollView grows by default
     backgroundColor: "#E6E6E6",
-    padding: 16,
-    paddingTop: 12,
+    overflow: "hidden",
+  },
+  resultContent: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    flexGrow: 1,
+  },
+  dots: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 4,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  dot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+  },
+  wordNote: {
+    paddingHorizontal: 16,
+    paddingTop: 4,
+    fontFamily: "iA Writer Quattro",
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

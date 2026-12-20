@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from "react";
-import { Appearance } from "react-native";
+import { Appearance, AppState } from "react-native";
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import * as SystemUI from "expo-system-ui";
@@ -20,6 +20,7 @@ import {
   clearData,
 } from "./lib/appDB.js";
 import { DatabaseInit } from "./lib/dictDB.js";
+import { onCloudChange, sync, syncAndRefresh } from "./lib/sync";
 
 import Editor from "./pages/Editor";
 import Notes from "./pages/Notes";
@@ -69,6 +70,7 @@ export default function App() {
         updateTheme(!!settings.darkMode);
 
         await SplashScreen.hideAsync();
+        syncAndRefresh(setGlobalData);
       } catch (e) {
         console.log(e);
         // Alert.alert(e);
@@ -76,6 +78,20 @@ export default function App() {
     };
 
     fetchData();
+  }, []);
+
+  // Cloud sync: pull when the app comes back, push when it leaves, and pull
+  // when iCloud reports a change from another device.
+  useEffect(() => {
+    const appState = AppState.addEventListener("change", (state) => {
+      if (state === "active") syncAndRefresh(setGlobalData);
+      if (state === "background") sync();
+    });
+    const cloud = onCloudChange(() => syncAndRefresh(setGlobalData));
+    return () => {
+      appState.remove();
+      cloud?.remove();
+    };
   }, []);
 
   // Theme

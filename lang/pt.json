@@ -19,7 +19,11 @@
     "mode": "Dark Mode",
     "dict": "Dicionários",
     "about": "Sobre",
-    "translateTo": "Traduzir para"
+    "translateTo": "Traduzir para",
+    "icloud": "Sincronizar com iCloud",
+    "drive": "Sincronizar com Google Drive",
+    "syncOn": "Ativado",
+    "icloudOff": "Entre no iCloud"
   },
   "editor": {
     "defaultTitle": "Sem Título",

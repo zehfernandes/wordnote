@@ -10,7 +10,9 @@ import {
 } from "react-native";
 
 import Chevron from "../assets/icons/Chevron";
-import { getSettings, getTranslateTo } from "../lib/appDB";
+import { getSettings, getTranslateTo, updateSettings } from "../lib/appDB";
+import { cloud, cloudKind, connectDrive } from "../lib/cloud";
+import { sync } from "../lib/sync";
 import { isTranslationAvailable } from "../modules/translate";
 
 export default function Settings({
@@ -21,16 +23,31 @@ export default function Settings({
 }) {
   const { colors, dark } = useTheme();
   const [translateTo, setTranslateTo] = useState(null);
+  // iOS: is iCloud signed in. Android: is the Drive switch on.
+  const [cloudOn, setCloudOn] = useState(false);
 
   // Refresh when coming back from the Translate to screen
   useFocusEffect(
     useCallback(() => {
-      getSettings().then((s) => setTranslateTo(getTranslateTo(s)));
+      getSettings().then((s) => {
+        setTranslateTo(getTranslateTo(s));
+        if (cloudKind === "drive") setCloudOn(!!s.cloudSync);
+      });
+      if (cloudKind === "icloud") cloud.available().then(setCloudOn);
     }, [])
   );
 
   const _handleTranslateToPress = () => {
     navigation.navigate("Settings.translateTo");
+  };
+
+  const _handleDriveSwitch = async (on) => {
+    // Turning on shows Google's account and permission sheet
+    if (on && !(await connectDrive())) return;
+    setCloudOn(on);
+    const settings = await getSettings();
+    await updateSettings({ ...settings, cloudSync: on });
+    if (on) sync();
   };
 
   const _handleDarkModePress = async () => {
@@ -94,6 +111,25 @@ export default function Settings({
           </View>
         </TouchableWithoutFeedback>
       )}
+
+      <View style={[styles.listItem, { borderBottomColor: colors.border }]}>
+        <Text style={[styles.label, { color: colors.text }]}>
+          {i18n.t(cloudKind === "icloud" ? "settings.icloud" : "settings.drive")}
+        </Text>
+        <View style={styles.rightSide}>
+          {cloudKind === "icloud" ? (
+            <Text style={[styles.label, { color: colors.text, opacity: 0.5 }]}>
+              {i18n.t(cloudOn ? "settings.syncOn" : "settings.icloudOff")}
+            </Text>
+          ) : (
+            <Switch
+              value={cloudOn}
+              onValueChange={_handleDriveSwitch}
+              trackColor={{ true: colors.primary }}
+            />
+          )}
+        </View>
+      </View>
 
       <TouchableWithoutFeedback onPress={_handleAboutPress}>
         <View style={[styles.listItem, { borderBottomWidth: 0 }]}>

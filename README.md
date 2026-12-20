@@ -25,6 +25,18 @@ Easy to load, the dictionaries are locally stored in your phone for a quick data
 
 <a href="https://play.google.com/store/apps/details?id=com.zehfernandes.dictionote" rel="nofollow"><img src="https://www.wordnote.app/assets/google-play-badge.png" alt="" width="160"></a>
 
+## Development
+
+The app runs in an EAS development build (not Expo Go). Build it once, and again only when native dependencies or the Expo SDK change:
+
+```sh
+eas build --profile development-simulator --platform ios   # iOS simulator
+eas build --profile development --platform android         # Android APK
+eas build:run --platform ios --latest                      # install on the simulator
+```
+
+Then `npm start` and open the app; JS changes reload live.
+
 ## Feedback 
 
 Please open a new [issue](https://github.com/zehfernandes/wordnote/issues) for any feedback you want to give

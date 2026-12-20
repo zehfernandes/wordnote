@@ -18,11 +18,16 @@
     "title": "Configurações",
     "mode": "Dark Mode",
     "dict": "Dicionários",
-    "about": "Sobre"
+    "about": "Sobre",
+    "translateTo": "Traduzir para"
   },
   "editor": {
     "defaultTitle": "Sem Título",
-    "wordNotePlaceholder": "Escreva uma nota sobre “%{word}”"
+    "wordNotePlaceholder": "Escreva uma nota sobre “%{word}”",
+    "translationDownload": "Baixar %{from} → %{to} para traduzir offline",
+    "translationSameLang": "Esta nota já está em %{lang}. Troque “Traduzir para” nos Ajustes.",
+    "translationUnsupported": "Tradução indisponível para esse par de idiomas.",
+    "translationError": "Não foi possível traduzir esta palavra."
   },
   "notes": {
     "title": "Notebooks",

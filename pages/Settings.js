@@ -1,6 +1,6 @@
-import { useTheme } from "@react-navigation/native";
+import { useFocusEffect, useTheme } from "@react-navigation/native";
 import { StatusBar } from "expo-status-bar";
-import React from "react";
+import React, { useCallback, useState } from "react";
 import {
   StyleSheet,
   View,
@@ -10,6 +10,8 @@ import {
 } from "react-native";
 
 import Chevron from "../assets/icons/Chevron";
+import { getSettings, getTranslateTo } from "../lib/appDB";
+import { isTranslationAvailable } from "../modules/translate";
 
 export default function Settings({
   navigation,
@@ -18,6 +20,18 @@ export default function Settings({
   i18n,
 }) {
   const { colors, dark } = useTheme();
+  const [translateTo, setTranslateTo] = useState(null);
+
+  // Refresh when coming back from the Translate to screen
+  useFocusEffect(
+    useCallback(() => {
+      getSettings().then((s) => setTranslateTo(getTranslateTo(s)));
+    }, [])
+  );
+
+  const _handleTranslateToPress = () => {
+    navigation.navigate("Settings.translateTo");
+  };
 
   const _handleDarkModePress = async () => {
     updateTheme(!isDarkMode);
@@ -64,6 +78,22 @@ export default function Settings({
           </View>
         </View>
       </TouchableWithoutFeedback>
+
+      {isTranslationAvailable && (
+        <TouchableWithoutFeedback onPress={_handleTranslateToPress}>
+          <View style={[styles.listItem, { borderBottomColor: colors.border }]}>
+            <Text style={[styles.label, { color: colors.text }]}>
+              {i18n.t("settings.translateTo")}
+            </Text>
+            <View style={styles.rightSide}>
+              <Text style={[styles.label, { color: colors.text, opacity: 0.5 }]}>
+                {translateTo ? i18n.t(`languages.${translateTo}`) : ""}
+              </Text>
+              <Chevron width={20} height={20} fill={colors.text} />
+            </View>
+          </View>
+        </TouchableWithoutFeedback>
+      )}
 
       <TouchableWithoutFeedback onPress={_handleAboutPress}>
         <View style={[styles.listItem, { borderBottomWidth: 0 }]}>

@@ -27,15 +27,17 @@ Easy to load, the dictionaries are locally stored in your phone for a quick data
 
 ## Development
 
-The app runs in an EAS development build (not Expo Go). Build it once, and again only when native dependencies or the Expo SDK change:
+The app runs in a development build (not Expo Go). Build it locally, and again only when native code, native dependencies or the Expo SDK change; JS changes reload live through Metro.
 
 ```sh
-eas build --profile development-simulator --platform ios   # iOS simulator
-eas build --profile development --platform android         # Android APK
-eas build:run --platform ios --latest                      # install on the simulator
+npx expo run:ios       # build, install and open on the iOS simulator (needs Xcode + CocoaPods)
+npx expo run:android   # same on the Android emulator/device
+npm start              # later runs: just start Metro and open the installed app
 ```
 
-Then `npm start` and open the app; JS changes reload live.
+The generated `android/` and `ios/` folders are not committed (CNG). EAS is used only for publishing.
+
+Translation uses Apple's Translation framework on iOS 18+ (it does not run in the simulator; test on a device) and Google ML Kit on Android.
 
 ## Feedback 
 

@@ -26,6 +26,7 @@ import Notes from "./pages/Notes";
 import Languages from "./pages/Languages";
 import Settings from "./pages/Settings";
 import About from "./pages/About";
+import TranslateTo from "./pages/TranslateTo";
 
 import { LightThemeTokens, DarkThemeTokens } from "./assets/theme/tokens";
 const Stack = createNativeStackNavigator();
@@ -156,6 +157,17 @@ export default function App() {
           {(props) => (
             <Languages {...props} {...commonProps} langsDB={db.current} />
           )}
+        </Stack.Screen>
+
+        <Stack.Screen
+          name="Settings.translateTo"
+          options={{
+            title: i18n.t("settings.translateTo"),
+            headerShadowVisible: false,
+            presentation: "modal",
+          }}
+        >
+          {(props) => <TranslateTo {...props} {...commonProps} />}
         </Stack.Screen>
 
         <Stack.Screen

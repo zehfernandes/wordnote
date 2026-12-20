@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.translate'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.translate"
+}
+
+dependencies {
+  implementation 'com.google.mlkit:translate:17.0.3'
+}

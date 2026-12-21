@@ -2,11 +2,11 @@ import { useTheme } from "@react-navigation/native";
 import React from "react";
 import { StyleSheet, Text, View } from "react-native";
 
-export default function PartOfSpeech({ type, phonetics }) {
+export default function PartOfSpeech({ type, phonetics, first }) {
   const { colors } = useTheme();
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, first && { marginTop: 0 }]}>
       <Text style={[styles.type, { color: colors.text }]}>{type}</Text>
       {phonetics && phonetics.length > 0 ? (
         <View style={{ marginLeft: 10, flexDirection: "row" }}>

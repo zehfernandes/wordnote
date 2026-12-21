@@ -1,18 +1,34 @@
 import { useTheme } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import {
+  FlatList,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 
 import CheckIcon from "../assets/icons/Check";
-import { languages } from "../languages";
 import { getSettings, getTranslateTo, updateSettings } from "../lib/appDB";
+import { languageName, translationLanguages } from "../modules/translate";
 
-// Same list pattern as the Dictionaries screen: flag, name, check on the active one.
-export default function TranslateTo({ navigation, i18n }) {
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Every language the device can translate into, named in the device language
+export default function TranslateTo({ navigation }) {
   const { colors } = useTheme();
   const [active, setActive] = useState(null);
+  const [items, setItems] = useState([]);
 
   useEffect(() => {
     getSettings().then((s) => setActive(getTranslateTo(s)));
+    translationLanguages().then((codes) =>
+      setItems(
+        codes
+          .map((code) => ({ code, name: capitalize(languageName(code)) }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      ),
+    );
   }, []);
 
   const choose = async (code) => {
@@ -23,35 +39,33 @@ export default function TranslateTo({ navigation, i18n }) {
   };
 
   return (
-    <View style={{ paddingVertical: 20, paddingHorizontal: 20 }}>
-      {languages.map((lang) => (
-        <TouchableOpacity key={lang.code} onPress={() => choose(lang.code)}>
+    <FlatList
+      data={items}
+      keyExtractor={(item) => item.code}
+      contentContainerStyle={{ paddingVertical: 20, paddingHorizontal: 20 }}
+      renderItem={({ item }) => (
+        <TouchableOpacity onPress={() => choose(item.code)}>
           <View style={[styles.item, { borderBottomColor: colors.border }]}>
-            <View style={styles.row}>
-              <Image source={lang.flag} style={styles.flag} />
-              <Text style={[styles.label, { color: colors.text }]}>
-                {i18n.t(`languages.${lang.code}`)}
-              </Text>
-            </View>
-            {active === lang.code && (
+            <Text style={[styles.label, { color: colors.text }]}>
+              {item.name}
+            </Text>
+            {active === item.code && (
               <CheckIcon width={24} height={24} fill={colors.text} />
             )}
           </View>
         </TouchableOpacity>
-      ))}
-    </View>
+      )}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   item: {
-    height: 80,
+    height: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     borderBottomWidth: 1,
   },
-  row: { flex: 1, flexDirection: "row", alignItems: "center" },
-  flag: { width: 48, height: 42, marginTop: 8, marginRight: 5 },
-  label: { fontSize: 18, marginBottom: 5 },
+  label: { fontSize: 18 },
 });

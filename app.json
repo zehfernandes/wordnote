@@ -22,8 +22,12 @@
         "RCTAsyncStorageExcludeFromBackup": false
       },
       "bundleIdentifier": "com.zehfernandes.dictionote",
+      "appleTeamId": "D86DL6UC7R",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.developer.ubiquity-kvstore-identifier": "$(TeamIdentifierPrefix)$(CFBundleIdentifier)"
       }
     },
     "android": {

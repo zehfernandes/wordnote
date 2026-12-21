@@ -1,4 +1,9 @@
-import React, { useState, useEffect, useLayoutEffect } from "react";
+import React, {
+  useState,
+  useEffect,
+  useLayoutEffect,
+  useCallback,
+} from "react";
 import {
   View,
   Text,
@@ -10,7 +15,7 @@ import {
 import { SwipeListView } from "react-native-swipe-list-view";
 import { StatusBar } from "expo-status-bar";
 
-import { useTheme } from "@react-navigation/native";
+import { useFocusEffect, useTheme } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AnimationConstants } from "../assets/theme/tokens";
 
@@ -20,6 +25,7 @@ import SettingsIcon from "../assets/icons/Settings";
 import AddIcon from "../assets/icons/Add";
 
 import { createNewNote, deleteNote } from "../lib/appDB";
+import { syncAndRefresh } from "../lib/sync";
 
 export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
   const { colors, dark } = useTheme();
@@ -33,25 +39,28 @@ export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
     setNotes(globalData);
   }, [globalData]);
 
+  // Back from a notebook: push its edits, pull anything new
+  useFocusEffect(
+    useCallback(() => {
+      syncAndRefresh(setGlobalData);
+    }, [setGlobalData]),
+  );
+
   // Header customization
   useLayoutEffect(() => {
     navigation.setOptions({
-      // undefined, not an empty render: iOS 26+ draws a glass button around
-      // whatever headerLeft returns, even nothing.
-      headerLeft:
-        notes.length > 0
-          ? () => (
-              <TouchableWithoutFeedback
-                onPress={() => {
-                  navigation.navigate("Settings");
-                }}
-              >
-                <View style={{ width: 30, height: 30 }}>
-                  <SettingsIcon width={26} height={26} fill={colors.primary} />
-                </View>
-              </TouchableWithoutFeedback>
-            )
-          : undefined,
+      // Always shown: on a new device Settings is where sync is turned on.
+      headerLeft: () => (
+        <TouchableWithoutFeedback
+          onPress={() => {
+            navigation.navigate("Settings");
+          }}
+        >
+          <View style={{ width: 30, height: 30 }}>
+            <SettingsIcon width={26} height={26} fill={colors.primary} />
+          </View>
+        </TouchableWithoutFeedback>
+      ),
     });
   }, [navigation, notes]);
 
@@ -72,7 +81,7 @@ export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
     let newState = globalData.filter((note) => note.id !== rowKey);
 
     LayoutAnimation.configureNext(AnimationConstants);
-    deleteNote(rowKey, globalData);
+    deleteNote(rowKey);
     setGlobalData(newState);
   };
 
@@ -156,10 +165,7 @@ export default function Notes({ navigation, globalData, setGlobalData, i18n }) {
 
       {/* Keep the button clear of Android's 3-button navigation bar */}
       <View
-        style={[
-          styles.centerWrap,
-          { bottom: Math.max(40, insets.bottom + 6) },
-        ]}
+        style={[styles.centerWrap, { bottom: Math.max(40, insets.bottom + 6) }]}
       >
         <TouchableWithoutFeedback
           onPress={() => {

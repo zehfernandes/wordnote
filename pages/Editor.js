@@ -202,6 +202,7 @@ export default function Editor({
             key={o.partOfSpeech + i}
             type={o.partOfSpeech}
             phonetics={phonetics}
+            first={i === 0}
           />
 
           {o.definitions.map((m, i2) => {
@@ -252,8 +253,8 @@ export default function Editor({
     setCurrentWord(q);
     if (!db.current) return null;
 
-    const rows = db.current.getAllSync("select * from words WHERE word=?", q)
-    setResult(JSON.stringify(rows))
+    const rows = db.current.getAllSync("select * from words WHERE word=?", q);
+    setResult(JSON.stringify(rows));
   }
 
   // Events
@@ -315,7 +316,8 @@ export default function Editor({
     if (p !== (wordNotes?.[currentWord]?.mode ?? 0)) saveWordNote({ mode: p });
 
     // Don't keep typing into a page that is off screen
-    if (p === 0 && wordNoteInput.current?.isFocused()) noteInput.current.focus();
+    if (p === 0 && wordNoteInput.current?.isFocused())
+      noteInput.current.focus();
   };
 
   const updateGlobalState = () => {
@@ -352,12 +354,7 @@ export default function Editor({
   const panelInset = keyboard.keyboardShown ? 0 : navInset;
 
   return (
-    <View
-      style={[
-        styles.container,
-        { backgroundColor: colors.background },
-      ]}
-    >
+    <View style={[styles.container, { backgroundColor: colors.background }]}>
       <StatusBar style={dark ? "light" : "dark"} />
 
       <ScrollView
@@ -524,7 +521,12 @@ export default function Editor({
         </ScrollView>
       </View>
       {/* Behind the keyboard: panel color, so the translucent iOS keyboard matches the panel above it. */}
-      <View style={{ height: keyboardSpace, backgroundColor: colors.backgroundLevel2 }} />
+      <View
+        style={{
+          height: keyboardSpace,
+          backgroundColor: colors.backgroundLevel2,
+        }}
+      />
     </View>
   );
 }

@@ -8,6 +8,13 @@ import UIKit
 // when a language is missing.
 @available(iOS 18.0, *)
 enum Translator {
+  /// Language codes ("es", "zh"...), deduped: Apple lists regional variants
+  static func languages() async -> [String] {
+    let codes = await LanguageAvailability().supportedLanguages
+      .compactMap { $0.languageCode?.identifier }
+    return Array(Set(codes))
+  }
+
   /// "installed" | "supported" (needs download) | "unsupported"
   static func status(from: String, to: String) async -> String {
     let s = await LanguageAvailability().status(

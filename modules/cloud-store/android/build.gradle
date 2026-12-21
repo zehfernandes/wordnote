@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.cloudstore'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.cloudstore"
+}
+
+dependencies {
+  implementation 'com.google.android.gms:play-services-auth:21.3.0'
+}

@@ -19,12 +19,18 @@
     "mode": "Dark Mode",
     "dict": "Dicionários",
     "about": "Sobre",
-    "translateTo": "Traduzir para"
+    "translateTo": "Traduzir para",
+    "icloud": "Sincronizar com iCloud",
+    "drive": "Sincronizar com Google Drive",
+    "syncOn": "Ativado",
+    "icloudOff": "Entre no iCloud"
   },
   "editor": {
     "defaultTitle": "Sem Título",
     "wordNotePlaceholder": "Escreva uma nota sobre “%{word}”",
-    "translationDownload": "Baixar %{from} → %{to} para traduzir offline",
+    "translationDownloadHint": "Baixe uma vez. Traduz sem internet.",
+    "translationDownloadButton": "Baixar",
+    "translationDownloading": "Baixando…",
     "translationSameLang": "Esta nota já está em %{lang}. Troque “Traduzir para” nos Ajustes.",
     "translationUnsupported": "Tradução indisponível para esse par de idiomas.",
     "translationError": "Não foi possível traduzir esta palavra."

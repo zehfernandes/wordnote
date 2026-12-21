@@ -29,7 +29,7 @@ const styles = StyleSheet.create({
     width: "93%",
     fontFamily: "iA Writer Quattro",
     fontWeight: "400",
-    lineHeight: 18,
+    lineHeight: 20,
     fontSize: 14,
     letterSpacing: -0.02,
     color: "#000000",

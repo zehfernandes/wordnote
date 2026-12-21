@@ -2,19 +2,31 @@ import { useTheme } from "@react-navigation/native";
 import React, { useEffect, useState } from "react";
 import { StyleSheet, Text, TouchableOpacity, View } from "react-native";
 
-import { translate, translationStatus } from "../modules/translate";
+import {
+  languageName,
+  translate,
+  translationStatus,
+} from "../modules/translate";
 
-// Third drawer page: the current word translated offline (Apple Translation).
+// Third drawer page: the current word translated offline (Apple Translation / ML Kit).
 // Only works while visible (`active`), so swiping past it never triggers work
 // or a download prompt.
-export default function TranslationPage({ word, from, to, active, width, i18n }) {
+export default function TranslationPage({
+  word,
+  from,
+  to,
+  active,
+  width,
+  i18n,
+}) {
   const { colors } = useTheme();
   const [state, setState] = useState({ kind: "idle" });
   // Language pair the user asked to download (download is per pair, not per word)
   const [downloadPair, setDownloadPair] = useState(null);
   const pair = `${from}>${to}`;
   const downloadRequested = downloadPair === pair;
-  const name = (code) => i18n.t(`languages.${code}`);
+  // System name: covers every language the device translates, not only the app's dictionaries
+  const name = languageName;
 
   useEffect(() => {
     if (!active || !word) return;
@@ -56,18 +68,35 @@ export default function TranslationPage({ word, from, to, active, width, i18n })
         <Text style={[styles.small, muted]}>
           {name(from)} → {name(to)}
         </Text>
-        <Text style={[styles.translation, { color: colors.text }]}>
-          {state.text}
-        </Text>
+        <Text style={[styles.small, { color: colors.text }]}>{state.text}</Text>
       </>
     );
-  else if (state.kind === "download")
+  else if (
+    state.kind === "download" ||
+    (state.kind === "loading" && downloadRequested)
+  )
     body = (
-      <TouchableOpacity onPress={() => setDownloadPair(pair)}>
-        <Text style={[styles.small, { color: colors.primary }]}>
-          {i18n.t("editor.translationDownload", { from: name(from), to: name(to) })}
+      <>
+        <Text style={[styles.small, { color: colors.text }]}>
+          {name(from)} → {name(to)}
         </Text>
-      </TouchableOpacity>
+        <Text style={[styles.small, muted]}>
+          {i18n.t("editor.translationDownloadHint")}
+        </Text>
+        <TouchableOpacity
+          disabled={state.kind === "loading"}
+          onPress={() => setDownloadPair(pair)}
+          style={[styles.button, { backgroundColor: colors.primary }]}
+        >
+          <Text style={[styles.small, styles.buttonLabel]}>
+            {i18n.t(
+              state.kind === "loading"
+                ? "editor.translationDownloading"
+                : "editor.translationDownloadButton",
+            )}
+          </Text>
+        </TouchableOpacity>
+      </>
     );
   else if (state.kind === "sameLang")
     body = (
@@ -76,9 +105,17 @@ export default function TranslationPage({ word, from, to, active, width, i18n })
       </Text>
     );
   else if (state.kind === "unsupported")
-    body = <Text style={[styles.small, muted]}>{i18n.t("editor.translationUnsupported")}</Text>;
+    body = (
+      <Text style={[styles.small, muted]}>
+        {i18n.t("editor.translationUnsupported")}
+      </Text>
+    );
   else if (state.kind === "error")
-    body = <Text style={[styles.small, muted]}>{i18n.t("editor.translationError")}</Text>;
+    body = (
+      <Text style={[styles.small, muted]}>
+        {i18n.t("editor.translationError")}
+      </Text>
+    );
 
   return <View style={[styles.page, { width }]}>{body}</View>;
 }
@@ -93,10 +130,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  translation: {
-    fontFamily: "iA Writer Quattro",
-    fontSize: 24,
-    lineHeight: 32,
-    marginTop: 8,
+  button: {
+    alignSelf: "flex-start",
+    marginTop: 12,
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+    borderRadius: 999,
   },
+  buttonLabel: { color: "#fff" },
 });

@@ -28,7 +28,9 @@
   "editor": {
     "defaultTitle": "Untitled",
     "wordNotePlaceholder": "Write a note about “%{word}”",
-    "translationDownload": "Download %{from} → %{to} to translate offline",
+    "translationDownloadHint": "Download once. Translates without internet.",
+    "translationDownloadButton": "Download",
+    "translationDownloading": "Downloading…",
     "translationSameLang": "This note is already in %{lang}. Change “Translate to” in Settings.",
     "translationUnsupported": "Translation isn't available for this language pair.",
     "translationError": "Couldn't translate this word."
